@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>录音自检 · 外研社杯模拟练习系统</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: #F4F2FB; color: #2B2A3D;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  body { min-height: 100vh; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 48px; }
+  button { font-family: inherit; cursor: pointer; border: none; outline: none; }
+
+  .hero { position: relative; overflow: hidden; border-radius: 24px; padding: 26px 22px 26px; color: #fff;
+    background: linear-gradient(145deg, #6D4AFF 0%, #5B3BE0 48%, #005BAC 130%);
+    box-shadow: 0 14px 34px rgba(109,74,255,.28); }
+  .hero:after { content: ""; position: absolute; width: 220px; height: 220px; right: -80px; top: -90px;
+    border-radius: 50%; background: rgba(255,255,255,.10); }
+  .brand-row { display: flex; align-items: center; gap: 10px; position: relative; z-index: 1; }
+  .brand-mark { border: 1px solid rgba(255,255,255,.65); border-radius: 7px; padding: 4px 10px;
+    font-size: 12px; font-weight: 700; letter-spacing: 2px; }
+  .brand-sub { font-size: 13px; opacity: .88; }
+  .hero-title { display: block; margin-top: 22px; font-size: 25px; font-weight: 700; line-height: 1.35; position: relative; z-index: 1; }
+  .hero-desc { display: block; margin-top: 10px; font-size: 12.5px; opacity: .86; line-height: 1.75; position: relative; z-index: 1; }
+
+  .section-label { margin: 26px 2px 12px; color: #6D4AFF; font-size: 14px; font-weight: 700; letter-spacing: 1px; }
+  .card { background: #fff; border: 1px solid #EBE7F5; border-radius: 20px;
+    box-shadow: 0 8px 24px rgba(75,47,191,.07); padding: 18px; }
+
+  .row { display: flex; align-items: flex-start; gap: 12px; padding: 13px 0; border-bottom: 1px dashed #F0ECF9; }
+  .row:last-child { border-bottom: none; padding-bottom: 2px; }
+  .row:first-child { padding-top: 2px; }
+  .row-main { flex: 1; min-width: 0; }
+  .row-name { font-size: 14.5px; font-weight: 700; }
+  .row-value { margin-top: 5px; font-size: 12.5px; color: #77748F; line-height: 1.65; word-break: break-all; }
+  .badge { flex: 0 0 auto; font-size: 11px; padding: 4px 10px; border-radius: 20px; font-weight: 700; white-space: nowrap; }
+  .badge.wait { background: #F0EEF7; color: #8E8AA3; }
+  .badge.ok { background: #E7F7EE; color: #12844A; }
+  .badge.bad { background: #FDECEC; color: #C6362F; }
+  .badge.warn { background: #FFF3D9; color: #A97416; }
+
+  .btn { display: block; width: 100%; padding: 15px; border-radius: 16px; font-size: 16px; font-weight: 700;
+    color: #fff; background: linear-gradient(135deg,#6D4AFF,#5B3BE0); box-shadow: 0 10px 24px rgba(109,74,255,.28);
+    margin-top: 16px; transition: transform .15s ease, opacity .15s ease; }
+  .btn:active { transform: scale(.985); }
+  .btn:disabled { opacity: .55; box-shadow: none; }
+  .btn.ghost { background: #fff; color: #6D4AFF; border: 1px solid #DAD3F3; box-shadow: none; }
+
+  .meter-wrap { margin-top: 6px; }
+  .meter { height: 14px; border-radius: 10px; background: #F0EDF9; overflow: hidden; }
+  .meter-fill { height: 100%; width: 0%; border-radius: 10px; transition: width .06s linear;
+    background: linear-gradient(90deg,#7B5BFF,#12A5A5); }
+  .meter-meta { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: #9894AC; }
+  .hint-line { margin-top: 10px; font-size: 12.5px; color: #77748F; line-height: 1.7; }
+
+  .msg { margin-top: 14px; padding: 12px 14px; border-radius: 14px; font-size: 13px; line-height: 1.7; display: none; }
+  .msg.show { display: block; }
+  .msg.err { background: #FDECEC; color: #B22F28; border: 1px solid #F6D5D3; }
+  .msg.ok { background: #E9F8F0; color: #126B3E; border: 1px solid #CFEEDC; }
+
+  audio { width: 100%; margin-top: 12px; }
+
+  ol.steps { margin: 4px 0 0; padding-left: 20px; font-size: 13px; color: #57546B; line-height: 1.95; }
+  ol.steps b { color: #2B2A3D; }
+  .code { background: #F4F1FC; border-radius: 6px; padding: 2px 7px; font-family: Consolas, monospace; font-size: 12.5px; color: #5B3BE0; }
+  .foot { margin-top: 22px; text-align: center; font-size: 12px; color: #A9A6BD; line-height: 1.8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="brand-row"><span class="brand-mark">FLTRP</span><span class="brand-sub">外研社杯 · 地区预赛</span></div>
+    <span class="hero-title">录音自检</span>
+    <span class="hero-desc">逐项检查「打开方式 → 浏览器能力 → 麦克风权限 → 实际采集」，定位练习页面录不到音的原因</span>
+  </div>
+
+  <div class="section-label">一、环境检查</div>
+  <div class="card" id="checks">
+    <div class="row" data-k="open">
+      <div class="row-main"><div class="row-name">打开方式</div><div class="row-value">检查中…</div></div>
+      <span class="badge wait">检查中</span>
+    </div>
+    <div class="row" data-k="api">
+      <div class="row-main"><div class="row-name">浏览器录音能力</div><div class="row-value">检查中…</div></div>
+      <span class="badge wait">检查中</span>
+    </div>
+    <div class="row" data-k="perm">
+      <div class="row-main"><div class="row-name">麦克风授权状态</div><div class="row-value">检查中…</div></div>
+      <span class="badge wait">检查中</span>
+    </div>
+    <div class="row" data-k="dev">
+      <div class="row-main"><div class="row-name">录音输入设备</div><div class="row-value">检查中…</div></div>
+      <span class="badge wait">检查中</span>
+    </div>
+  </div>
+
+  <div class="section-label">二、逐个设备测试（录音不动的关键）</div>
+  <div class="card">
+    <div class="hint-line" style="margin-top:0">系统里常同时存在「麦克风」和「立体声混音」两类设备。<b>立体声混音录的是电脑正在播放的声音</b>，对着话筒说话它不会有任何反应——如果它被设成了系统默认设备，就会出现「指针一直不动」。选一个设备单独测，看它到底收不收得到你的声音。</div>
+    <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap">
+      <select id="devSel" style="flex:1; min-width:180px; padding:12px; border:1px solid #DAD3F3; border-radius:12px; font-size:13px; color:#2B2A3D; background:#fff"></select>
+      <button class="btn" id="devBtn" style="width:auto; margin-top:0; padding:12px 18px; font-size:14px">测试该设备</button>
+    </div>
+    <div class="meter" style="margin-top:14px"><div class="meter-fill" id="devFill"></div></div>
+    <div class="meter-meta"><span id="devLv">等待测试</span><span id="devPeak">峰值 —</span></div>
+    <div class="msg" id="devMsg"></div>
+  </div>
+
+  <div class="section-label">三、实时音量与录放测试</div>
+  <div class="card">
+    <div class="meter-wrap">
+      <div class="meter"><div class="meter-fill" id="fill"></div></div>
+      <div class="meter-meta"><span id="lvText">等待检测</span><span id="peakText">峰值 —</span></div>
+    </div>
+    <div class="hint-line">点击下方按钮，对着话筒说几句话。指针有起伏说明电脑能收到你的声音。</div>
+    <button class="btn" id="startBtn">开始麦克风检测</button>
+    <button class="btn ghost" id="recBtn" style="display:none">录 3 秒并回放</button>
+    <div class="msg" id="msg"></div>
+    <audio id="player" controls style="display:none"></audio>
+  </div>
+
+  <div class="section-label">四、按现象找原因</div>
+  <div class="card">
+    <ol class="steps">
+      <li><b>地址栏是 <span class="code">file:///D:/…</span> 开头</b>：这是文件方式打开，浏览器一律禁止录音。请改用 <b>启动.bat</b>，打开 <span class="code">http://localhost:8765/</span>。</li>
+      <li><b>提示「未获得麦克风权限」</b>：点地址栏左侧的图标 → 网站权限 → 麦克风 → 改为「允许」，然后刷新页面。Edge 也可在 <span class="code">edge://settings/content/microphone</span> 里把 localhost 的「阻止」删掉。</li>
+      <li><b>提示「未找到录音设备」</b>：麦克风没插好或驱动异常，到「声音设置 → 输入」里确认设备可用。</li>
+      <li><b>提示「设备被占用 / 无法读取」</b>：腾讯会议、钉钉、QQ、录屏软件正在占用麦克风，先关掉它们再刷新。</li>
+      <li><b>指针一直不动</b>：系统「设置 → 隐私和安全性 → 麦克风」里，确认「麦克风访问」和「让桌面应用访问麦克风」都已开启；装了 360/火绒等安全软件时，也要放行浏览器的麦克风权限。</li>
+      <li><b>能录但回放没声音</b>：检查系统输出设备和音量，或换个浏览器（Edge / Chrome）再试。</li>
+    </ol>
+  </div>
+
+  <div class="foot">本页只在本机做检测，不会上传任何录音。<br>检测完回到练习页面，从首页 A / B 模块进入即可正常录音。</div>
+</div>
+
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+
+  // 对数刻度：麦克风信号往往很弱，线性刻度会看起来"不动"，这里用 dB 映射
+  // -80dB → 0%，-10dB → 100%
+  function toDb(rms) { return 20 * Math.log10(Math.max(rms, 1e-8)); }
+  function toPct(rms) {
+    var pct = (toDb(rms) + 80) / 70 * 100;
+    return Math.max(0, Math.min(100, Math.round(pct)));
+  }
+  function dbf(rms) { return Math.round(toDb(rms)); }
+  var fill = $('#fill'), lvText = $('#lvText'), peakText = $('#peakText');
+  var startBtn = $('#startBtn'), recBtn = $('#recBtn'), msg = $('#msg'), player = $('#player');
+  var stream = null, ctx = null, analyser = null, raf = null, peak = 0;
+
+  function setRow(k, badgeCls, badgeTxt, valueHtml) {
+    var row = document.querySelector('.row[data-k="' + k + '"]');
+    if (!row) return;
+    var b = row.querySelector('.badge');
+    b.className = 'badge ' + badgeCls;
+    b.textContent = badgeTxt;
+    row.querySelector('.row-value').innerHTML = valueHtml;
+  }
+
+  function showMsg(text, isOk) {
+    msg.className = 'msg show ' + (isOk ? 'ok' : 'err');
+    msg.innerHTML = text;
+  }
+
+  function isLocalHost() {
+    var h = location.hostname;
+    return (location.protocol === 'http:' || location.protocol === 'https:') &&
+      (h === 'localhost' || h === '127.0.0.1' || /^\[?::1\]?$/.test(h));
+  }
+
+  // ---------- 1. 打开方式 ----------
+  (function checkOpen() {
+    if (location.protocol === 'file:') {
+      setRow('open', 'bad', '不可用',
+        '当前是文件方式打开（<b>file://</b>），浏览器出于安全限制会直接禁止录音。请双击 <b>启动.bat</b>，用 <span class="code">http://localhost:端口</span> 打开练习页面。');
+    } else if (isLocalHost()) {
+      setRow('open', 'ok', '正常', '本地服务打开：<span class="code">' + location.origin + '</span>，录音权限可用。');
+    } else {
+      setRow('open', 'warn', '需注意',
+        '当前地址是 <span class="code">' + location.origin + '</span>，不是 localhost。局域网 IP 下浏览器可能禁止录音，建议改用 启动.bat 提供的 localhost 地址。');
+    }
+  })();
+
+  // ---------- 2. 浏览器能力 ----------
+  (function checkApi() {
+    var hasGUM = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    var hasMR = !!window.MediaRecorder;
+    var ua = navigator.userAgent;
+    var browser = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : '其它浏览器';
+    if (hasGUM && hasMR) {
+      setRow('api', 'ok', '支持', browser + ' · 支持麦克风采集与录音编码');
+    } else if (hasGUM && !hasMR) {
+      setRow('api', 'warn', '部分支持', browser + ' · 可以采集声音，但不支持录音回放（建议换 Edge / Chrome）');
+    } else {
+      setRow('api', 'bad', '不支持',
+        browser + ' · 页面拿不到录音接口。若地址是 file:// 开头，这是正常现象，改用 localhost 即可。');
+    }
+  })();
+
+  // ---------- 3. 授权状态 ----------
+  function checkPerm() {
+    if (!navigator.permissions || !navigator.permissions.query) {
+      setRow('perm', 'warn', '未知', '当前浏览器不支持查询授权状态，请直接点下面的「开始麦克风检测」试一次。');
+      return;
+    }
+    navigator.permissions.query({ name: 'microphone' }).then(function (p) {
+      if (p.state === 'granted') setRow('perm', 'ok', '已允许', '浏览器已允许本站使用麦克风。');
+      else if (p.state === 'denied') setRow('perm', 'bad', '已阻止',
+        '浏览器已把本站的麦克风权限设为「阻止」，需要手动改回「允许」：点地址栏左侧图标 → 网站权限 → 麦克风 → 允许。');
+      else setRow('perm', 'warn', '待授权', '还没有授权过，点下面按钮时浏览器会弹窗询问，请选择「允许」。');
+      p.onchange = function () { checkPerm(); };
+    }).catch(function () {
+      setRow('perm', 'warn', '未知', '当前浏览器不支持查询授权状态，请直接点下面按钮试一次。');
+    });
+  }
+  checkPerm();
+
+  // ---------- 4. 设备列表 ----------
+  function checkDevices() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+      setRow('dev', 'warn', '未知', '无法枚举设备，请点下面按钮直接试一次。');
+      return;
+    }
+    navigator.mediaDevices.enumerateDevices().then(function (list) {
+      var inputs = list.filter(function (d) { return d.kind === 'audioinput'; });
+      if (!inputs.length) {
+        setRow('dev', 'bad', '未找到', '系统没有检测到任何录音输入设备，请检查麦克风是否插好、驱动是否正常。');
+        return;
+      }
+      var named = inputs.filter(function (d) { return d.label; });
+      var txt = '共 ' + inputs.length + ' 个输入设备';
+      if (named.length) txt += '：' + named.map(function (d) { return d.label; }).join('、');
+      else txt += '（授权后才会显示设备名称）';
+      setRow('dev', 'ok', '已找到', txt);
+    }).catch(function () {
+      setRow('dev', 'warn', '未知', '无法读取设备列表，请点下面按钮直接试一次。');
+    });
+  }
+  checkDevices();
+
+  // ---------- 实时电平 ----------
+  function startMeter(s) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    var src = ctx.createMediaStreamSource(s);
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    src.connect(analyser);
+    var buf = new Uint8Array(analyser.fftSize);
+    peak = 0;
+    (function loop() {
+      raf = requestAnimationFrame(loop);
+      analyser.getByteTimeDomainData(buf);
+      var sum = 0;
+      for (var i = 0; i < buf.length; i++) { var v = (buf[i] - 128) / 128; sum += v * v; }
+      var rms = Math.sqrt(sum / buf.length);
+      var pct = toPct(rms);
+      fill.style.width = pct + '%';
+      if (rms > peak) peak = rms;
+      var db = dbf(rms);
+      lvText.textContent = db > -68 ? '正在接收声音 · ' + db + ' dB' : '几乎没有声音 · 请靠近话筒说话';
+      peakText.textContent = '峰值 ' + dbf(peak) + ' dB';
+    })();
+  }
+
+  function stopMeter() {
+    if (raf) { cancelAnimationFrame(raf); raf = null; }
+    if (ctx) { try { ctx.close(); } catch (e) {} ctx = null; }
+    analyser = null;
+    fill.style.width = '0%';
+  }
+
+  function errText(e) {
+    var n = e && e.name;
+    if (n === 'NotAllowedError' || n === 'SecurityError') {
+      return '麦克风权限被拒绝。请点地址栏左侧的图标（或锁形图标）→ 网站权限 → 麦克风 → 改为「允许」，然后刷新本页重试。';
+    }
+    if (n === 'NotFoundError' || n === 'OverconstrainedError') {
+      return '没有找到可用的录音设备。请检查麦克风是否连接、驱动是否正常（设置 → 系统 → 声音 → 输入）。';
+    }
+    if (n === 'NotReadableError' || n === 'AbortError') {
+      return '麦克风被其他程序占用了（常见于腾讯会议、钉钉、QQ、录屏软件）。请先关闭这些程序，再刷新本页重试。';
+    }
+    return '采集失败：' + (e && (e.name + ' ' + e.message) || '未知错误') + '。可尝试换用 Edge / Chrome，或重启浏览器。';
+  }
+
+  // ---------- 开始检测 ----------
+  startBtn.addEventListener('click', function () {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showMsg('当前页面无法调用麦克风。若地址栏是 <b>file://</b> 开头，请改用 <b>启动.bat</b> 打开本页。');
+      return;
+    }
+    startBtn.disabled = true;
+    startBtn.textContent = '正在请求授权…';
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) {
+      stream = s;
+      startBtn.textContent = '检测中… 请说话';
+      startMeter(s);
+      refreshDevList();
+      player.style.display = 'none';
+      recBtn.style.display = 'block';
+      showMsg('已成功打开麦克风。现在请对着话筒随便说几句话，看上方指针是否有起伏；指针会动说明采集正常，可以点「录 3 秒并回放」做一次完整验证。', true);
+      checkPerm();
+      checkDevices();
+      setTimeout(function () {
+        startBtn.disabled = false;
+        startBtn.textContent = '重新检测';
+      }, 1200);
+    }).catch(function (e) {
+      startBtn.disabled = false;
+      startBtn.textContent = '重新检测';
+      showMsg(errText(e));
+      setRow('perm', 'bad', '被拒绝', errText(e));
+    });
+  });
+
+  // ---------- 逐个设备测试 ----------
+  var devSel = $('#devSel'), devBtn = $('#devBtn'), devFill = $('#devFill');
+  var devLv = $('#devLv'), devPeak = $('#devPeak'), devMsg = $('#devMsg');
+  var devStream = null, devCtx = null, devAnalyser = null, devRaf = null, testing = false;
+  var LOOPBACK = /立体声混音|stereo\s*mix|what\s*u\s*hear|loopback|回环|线路输入|line\s*in|wave\s*out|虚拟|cable/i;
+
+  function showDevMsg(text, isOk) {
+    devMsg.className = 'msg show ' + (isOk ? 'ok' : 'err');
+    devMsg.innerHTML = text;
+  }
+
+  function refreshDevList() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    navigator.mediaDevices.enumerateDevices().then(function (list) {
+      var inputs = list.filter(function (d) { return d.kind === 'audioinput'; });
+      var keep = devSel.value;
+      devSel.innerHTML = '';
+      inputs.forEach(function (d, i) {
+        var o = document.createElement('option');
+        o.value = d.deviceId;
+        var label = d.label || ('未命名输入设备 ' + (i + 1));
+        var isDefault = /^默认值|^Default/i.test(label);
+        var isLoop = LOOPBACK.test(label);
+        o.textContent = label + (isLoop ? '（回环：录电脑播放声）' : '') + (isDefault ? '（系统默认）' : '');
+        devSel.appendChild(o);
+      });
+      if (keep) devSel.value = keep;
+    }).catch(function () {});
+  }
+  refreshDevList();
+
+  function stopDevTest() {
+    testing = false;
+    if (devRaf) { cancelAnimationFrame(devRaf); devRaf = null; }
+    if (devStream) { devStream.getTracks().forEach(function (t) { t.stop(); }); devStream = null; }
+    if (devCtx) { try { devCtx.close(); } catch (e) {} devCtx = null; }
+    devAnalyser = null;
+    devFill.style.width = '0%';
+  }
+
+  devBtn.addEventListener('click', function () {
+    if (testing) { stopDevTest(); devBtn.textContent = '测试该设备'; devLv.textContent = '已停止'; return; }
+    var id = devSel.value;
+    var label = devSel.options[devSel.selectedIndex] ? devSel.options[devSel.selectedIndex].text : '';
+    if (!id) { showDevMsg('没有读到设备列表，请先点下面「开始麦克风检测」授权一次，再回来测试。'); return; }
+    stopDevTest();
+    testing = true;
+    devBtn.textContent = '停止测试';
+    devLv.textContent = '正在打开设备…';
+    showDevMsg('正在测试：' + label + '。请对着话筒连续说话 5 秒…', true);
+
+    navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: id } } }).then(function (s) {
+      if (!testing) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+      devStream = s;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      devCtx = new AC();
+      var src = devCtx.createMediaStreamSource(s);
+      devAnalyser = devCtx.createAnalyser();
+      devAnalyser.fftSize = 1024;
+      src.connect(devAnalyser);
+      var buf = new Uint8Array(devAnalyser.fftSize);
+      var peak = 0, start = Date.now();
+
+      (function loop() {
+        if (!testing) return;
+        devRaf = requestAnimationFrame(loop);
+        devAnalyser.getByteTimeDomainData(buf);
+        var sum = 0;
+        for (var i = 0; i < buf.length; i++) { var v = (buf[i] - 128) / 128; sum += v * v; }
+        var rms = Math.sqrt(sum / buf.length);
+        var pct = toPct(rms);
+        devFill.style.width = pct + '%';
+        if (rms > peak) peak = rms;
+        devLv.textContent = '当前 ' + dbf(rms) + ' dB';
+        devPeak.textContent = '峰值 ' + dbf(peak) + ' dB';
+
+        if (Date.now() - start > 5000) {
+          testing = false;
+          stopDevTest();
+          devBtn.textContent = '再测一次';
+          var isLoop = LOOPBACK.test(label);
+          var pk = dbf(peak);
+          if (isLoop) {
+            showDevMsg('这个设备是<b>回环设备</b>（' + label + '），它录的是电脑正在播放的声音，<b>不能录到你的说话声</b>。请改选「麦克风 / 麦克风阵列」这类设备。', false);
+          } else if (pk < -62) {
+            showDevMsg('这个设备 5 秒内<b>完全没有声音信号</b>（峰值 ' + pk + ' dB）。原因通常是：① 系统里该麦克风被静音或音量为 0；② 驱动异常。处理：设置 → 系统 → 声音 → 输入 → 选中该设备 → 设备属性 → 级别，把音量拉到 100 并取消静音；若系统自带的「测试麦克风」音量条也不动，说明是驱动问题，需要在设备管理器里卸载音频设备后重启重装驱动。', false);
+          } else if (pk < -42) {
+            showDevMsg('这个设备<b>有信号但非常弱</b>（峰值 ' + pk + ' dB）。这就是"指针几乎不动、练习被判未发声"的原因。请把系统输入音量调到 100，并在「级别」里把「麦克风加强」提到 +20dB 或 +30dB，再靠近话筒重测。', false);
+          } else {
+            showDevMsg('这个设备正常收到声音（峰值 ' + pk + ' dB）。把系统默认输入设备设为它：设置 → 系统 → 声音 → 输入 → 选择该设备。', true);
+          }
+        }
+      })();
+    }).catch(function (e) {
+      testing = false;
+      devBtn.textContent = '测试该设备';
+      showDevMsg(errText(e) || ('无法打开该设备：' + e.name));
+    });
+  });
+
+  // ---------- 录 3 秒回放 ----------
+  recBtn.addEventListener('click', function () {
+    if (!stream) { showMsg('请先点「开始麦克风检测」并允许麦克风。'); return; }
+    if (!window.MediaRecorder) { showMsg('当前浏览器不支持录音回放，建议换用 Edge / Chrome。'); return; }
+    var chunks = [];
+    var mr;
+    try { mr = new MediaRecorder(stream); } catch (e) { showMsg('无法启动录音：' + e.message); return; }
+    mr.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
+    mr.onstop = function () {
+      recBtn.disabled = false;
+      recBtn.textContent = '再录 3 秒';
+      if (!chunks.length) { showMsg('这次没有录到音频数据，请确认麦克风未被占用后重试。'); return; }
+      var blob = new Blob(chunks, { type: chunks[0].type || 'audio/webm' });
+      player.src = URL.createObjectURL(blob);
+      player.style.display = 'block';
+      showMsg('录音成功，大小约 ' + Math.round(blob.size / 1024) + ' KB。点下方播放器可以回放刚才的声音——能听到自己说话，说明这个电脑录放都正常。', true);
+    };
+    recBtn.disabled = true;
+    recBtn.textContent = '录音中… 3';
+    var left = 3;
+    var t = setInterval(function () {
+      left -= 1;
+      recBtn.textContent = '录音中… ' + left;
+      if (left <= 0) clearInterval(t);
+    }, 1000);
+    mr.start();
+    setTimeout(function () { try { mr.stop(); } catch (e) {} clearInterval(t); }, 3000);
+  });
+})();
+</script>
+</body>
+</html>
